@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>封面生成器</title>
+  <style>
+    :root {
+      --ink: #101417;
+      --muted: #647178;
+      --line: #d7e0e3;
+      --panel: #f7fafb;
+      --accent: #016f80;
+      --accent-2: #01879a;
+      --white: #ffffff;
+      --danger: #b83232;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Inter", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", Arial, sans-serif;
+      color: var(--ink);
+      background: #eef3f5;
+    }
+
+    button,
+    input,
+    textarea {
+      font: inherit;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: minmax(320px, 420px) 1fr;
+      min-height: 100vh;
+    }
+
+    .controls {
+      padding: 28px;
+      background: var(--white);
+      border-right: 1px solid var(--line);
+      overflow: auto;
+    }
+
+    .brand {
+      margin-bottom: 26px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 24px;
+      line-height: 1.2;
+      letter-spacing: 0;
+    }
+
+    .brand p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .field {
+      margin-bottom: 18px;
+    }
+
+    .field label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    input[type="file"],
+    input[type="text"],
+    input[type="range"],
+    textarea {
+      width: 100%;
+    }
+
+    input[type="file"] {
+      padding: 12px;
+      border: 1px dashed #a8b8be;
+      border-radius: 8px;
+      background: var(--panel);
+      cursor: pointer;
+    }
+
+    input[type="text"],
+    textarea {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input[type="text"] {
+      height: 44px;
+      padding: 0 12px;
+    }
+
+    textarea {
+      min-height: 76px;
+      resize: vertical;
+      padding: 10px 12px;
+      line-height: 1.45;
+    }
+
+    input[type="text"]:focus,
+    textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(1, 111, 128, 0.12);
+    }
+
+    .range-row {
+      display: grid;
+      grid-template-columns: 1fr 54px;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .range-value {
+      color: var(--muted);
+      font-size: 13px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 24px;
+    }
+
+    .button {
+      height: 44px;
+      border: 0;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 800;
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+
+    .button:active {
+      transform: translateY(1px);
+    }
+
+    .primary {
+      color: #fff;
+      background: var(--accent);
+    }
+
+    .secondary {
+      color: var(--ink);
+      background: #dce7ea;
+    }
+
+    .note {
+      margin-top: 18px;
+      padding: 12px;
+      color: var(--muted);
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .stage {
+      display: grid;
+      place-items: center;
+      padding: 32px;
+      overflow: auto;
+    }
+
+    .preview-shell {
+      width: min(420px, calc(100vw - 64px));
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      background: #000;
+      box-shadow: 0 16px 42px rgba(20, 38, 45, 0.24);
+    }
+
+    .status {
+      min-height: 20px;
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+    }
+
+    .status.error {
+      color: var(--danger);
+    }
+
+    @media (max-width: 860px) {
+      .app {
+        grid-template-columns: 1fr;
+      }
+
+      .controls {
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .stage {
+        padding: 22px;
+      }
+
+      .preview-shell {
+        width: min(420px, calc(100vw - 44px));
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="controls" aria-label="封面设置">
+      <div class="brand">
+        <h1>封面生成器</h1>
+        <p>上传图片，填写三段文字，按固定版式生成 941 × 1672 PNG。</p>
+      </div>
+
+      <div class="field">
+        <label for="imageInput">主体图片 <span class="hint">建议横图或高清竖图</span></label>
+        <input id="imageInput" type="file" accept="image/*" />
+      </div>
+
+      <div class="field">
+        <label for="mainTitle">主标题</label>
+        <input id="mainTitle" type="text" autocomplete="off" />
+      </div>
+
+      <div class="field">
+        <label for="highlightText">强调句</label>
+        <input id="highlightText" type="text" autocomplete="off" />
+      </div>
+
+      <div class="field">
+        <label for="subtitle">副标题</label>
+        <textarea id="subtitle"></textarea>
+      </div>
+
+      <div class="field">
+        <label for="imageScale">图片缩放 <span id="scaleValue" class="hint">100%</span></label>
+        <div class="range-row">
+          <input id="imageScale" type="range" min="80" max="180" value="100" />
+          <span class="range-value" id="scaleReadout">100%</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="imageOffsetX">图片横向位置 <span class="hint">左 / 右</span></label>
+        <div class="range-row">
+          <input id="imageOffsetX" type="range" min="-300" max="300" value="0" />
+          <span class="range-value" id="offsetXReadout">0</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="imageOffsetY">图片纵向位置 <span class="hint">上 / 下</span></label>
+        <div class="range-row">
+          <input id="imageOffsetY" type="range" min="-300" max="300" value="0" />
+          <span class="range-value" id="offsetYReadout">0</span>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="button secondary" id="resetBtn" type="button">重置位置</button>
+        <button class="button primary" id="downloadBtn" type="button">导出 PNG</button>
+      </div>
+
+      <div class="note">
+        版式已固定：色号 #016f80，黑色信息区，标题紧贴图片渐隐区，强调条、副标题和装饰元素按坐标绘制。文案过长时会自动缩小，避免溢出。
+      </div>
+    </section>
+
+    <section class="stage" aria-label="封面预览">
+      <div class="preview-shell">
+        <canvas id="coverCanvas" width="941" height="1672"></canvas>
+        <div id="status" class="status">等待上传图片</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const canvas = document.getElementById("coverCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const imageInput = document.getElementById("imageInput");
+    const mainTitle = document.getElementById("mainTitle");
+    const highlightText = document.getElementById("highlightText");
+    const subtitle = document.getElementById("subtitle");
+    const imageScale = document.getElementById("imageScale");
+    const imageOffsetX = document.getElementById("imageOffsetX");
+    const imageOffsetY = document.getElementById("imageOffsetY");
+    const scaleReadout = document.getElementById("scaleReadout");
+    const offsetXReadout = document.getElementById("offsetXReadout");
+    const offsetYReadout = document.getElementById("offsetYReadout");
+    const status = document.getElementById("status");
+    const resetBtn = document.getElementById("resetBtn");
+    const downloadBtn = document.getElementById("downloadBtn");
+
+    const W = 941;
+    const H = 1672;
+    const ACCENT = "#016f80";
+    const ACCENT_LIGHT = "#01879A";
+    const FONT = '"Noto Sans SC", "Source Han Sans SC", "Alibaba PuHuiTi", "PingFang SC", "Microsoft YaHei", Arial, sans-serif';
+
+    let sourceImage = null;
+
+    function setStatus(message, isError = false) {
+      status.textContent = message;
+      status.classList.toggle("error", isError);
+    }
+
+    function fitText(text, maxWidth, startSize, minSize, weight) {
+      let size = startSize;
+      ctx.font = `${weight} ${size}px ${FONT}`;
+      while (size > minSize && ctx.measureText(text).width > maxWidth) {
+        size -= 2;
+        ctx.font = `${weight} ${size}px ${FONT}`;
+      }
+      return size;
+    }
+
+    function drawCoverImage() {
+      ctx.fillStyle = "#1e3038";
+      ctx.fillRect(0, 0, W, 1080);
+
+      if (!sourceImage) {
+        const grad = ctx.createLinearGradient(0, 0, 0, 1080);
+        grad.addColorStop(0, "#3b6d89");
+        grad.addColorStop(1, "#0a171c");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, 1080);
+        ctx.fillStyle = "rgba(255,255,255,0.72)";
+        ctx.font = `800 42px ${FONT}`;
+        ctx.textAlign = "center";
+        ctx.fillText("上传图片后预览封面", W / 2, 510);
+        ctx.textAlign = "left";
+        return;
+      }
+
+      const scaleControl = Number(imageScale.value) / 100;
+      const baseScale = Math.max(W / sourceImage.width, 1080 / sourceImage.height);
+      const drawScale = baseScale * scaleControl;
+      const drawW = sourceImage.width * drawScale;
+      const drawH = sourceImage.height * drawScale;
+      const dx = (W - drawW) / 2 + Number(imageOffsetX.value);
+      const dy = (1080 - drawH) / 2 + Number(imageOffsetY.value);
+      ctx.drawImage(sourceImage, dx, dy, drawW, drawH);
+    }
+
+    function drawGradientMask() {
+      const grad = ctx.createLinearGradient(0, 860, 0, 1180);
+      grad.addColorStop(0, "rgba(0,0,0,0)");
+      grad.addColorStop(1, "rgba(0,0,0,1)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 860, W, 320);
+    }
+
+    function drawText() {
+      const title = mainTitle.value.trim();
+      const highlight = highlightText.value.trim();
+      const sub = subtitle.value.trim();
+
+      ctx.textBaseline = "alphabetic";
+      ctx.textAlign = "left";
+
+      if (title) {
+        const titleSize = fitText(title, 833, 82, 68, "900");
+        ctx.font = `900 ${titleSize}px ${FONT}`;
+        ctx.fillStyle = "#FFFFFF";
+        ctx.shadowColor = "rgba(0,0,0,0.55)";
+        ctx.shadowBlur = 12;
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = 4;
+        ctx.fillText(title, 54, 1136);
+        ctx.shadowColor = "transparent";
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetY = 0;
+      }
+
+      const barGrad = ctx.createLinearGradient(54, 1194, 876, 1194);
+      barGrad.addColorStop(0, ACCENT_LIGHT);
+      barGrad.addColorStop(1, ACCENT);
+      ctx.fillStyle = barGrad;
+      ctx.fillRect(54, 1194, 822, 100);
+
+      if (highlight) {
+        const highlightSize = fitText(highlight, 758, 60, 48, "900");
+        ctx.font = `900 ${highlightSize}px ${FONT}`;
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillText(highlight, 90, 1260);
+      }
+
+      ctx.fillStyle = ACCENT;
+      ctx.fillRect(54, 1328, 10, 54);
+
+      if (sub) {
+        const subSize = fitText(sub.replace(/\s+/g, " "), 780, 44, 36, "800");
+        ctx.font = `800 ${subSize}px ${FONT}`;
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillText(sub.replace(/\s+/g, " "), 92, 1377);
+      }
+    }
+
+    function drawDecorations() {
+      ctx.fillStyle = ACCENT;
+      ctx.fillRect(54, 1468, 92, 8);
+
+      for (let row = 0; row < 2; row += 1) {
+        for (let col = 0; col < 8; col += 1) {
+          ctx.beginPath();
+          ctx.arc(59.5 + col * 31, 1506.5 + row * 26, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      drawCoverImage();
+      drawGradientMask();
+      ctx.fillStyle = "#000000";
+      ctx.fillRect(0, 1040, W, 632);
+      drawText();
+      drawDecorations();
+    }
+
+    function updateReadouts() {
+      scaleReadout.textContent = `${imageScale.value}%`;
+      offsetXReadout.textContent = imageOffsetX.value;
+      offsetYReadout.textContent = imageOffsetY.value;
+    }
+
+    imageInput.addEventListener("change", () => {
+      const file = imageInput.files && imageInput.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          sourceImage = img;
+          setStatus(`已载入图片：${img.width} × ${img.height}`);
+          draw();
+        };
+        img.onerror = () => setStatus("图片读取失败，请换一张图片", true);
+        img.src = reader.result;
+      };
+      reader.onerror = () => setStatus("图片读取失败，请重试", true);
+      reader.readAsDataURL(file);
+    });
+
+    [mainTitle, highlightText, subtitle, imageScale, imageOffsetX, imageOffsetY].forEach((control) => {
+      control.addEventListener("input", () => {
+        updateReadouts();
+        draw();
+      });
+    });
+
+    resetBtn.addEventListener("click", () => {
+      imageScale.value = 100;
+      imageOffsetX.value = 0;
+      imageOffsetY.value = 0;
+      updateReadouts();
+      draw();
+    });
+
+    downloadBtn.addEventListener("click", () => {
+      draw();
+      const link = document.createElement("a");
+      link.download = "cover-941x1672.png";
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    });
+
+    updateReadouts();
+    draw();
+  </script>
+</body>
+</html>
