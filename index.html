@@ -397,6 +397,10 @@
         ctx.shadowBlur = 12;
         ctx.shadowOffsetX = 0;
         ctx.shadowOffsetY = 4;
+        ctx.strokeStyle = "#FFFFFF";
+        ctx.lineJoin = "round";
+        ctx.lineWidth = Math.max(3, titleSize * 0.04);
+        ctx.strokeText(title, 54, 1136);
         ctx.fillText(title, 54, 1136);
         ctx.shadowColor = "transparent";
         ctx.shadowBlur = 0;
